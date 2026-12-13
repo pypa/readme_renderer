@@ -118,17 +118,20 @@ def _highlight(html: str) -> str:
         # cmarkgfm<0.6.0: <pre><code class="language-python">print('hello')</code></pre>
         # cmarkgfm>=0.6.0: <pre lang="python"><code>print('hello')</code></pre>
         r'(<pre>(?P<in_code><code) class="language-|<pre lang=")(?P<lang>[^"]+?)">'
-        '(?(in_code)|<code>)(?P<code>.+?)'
+        '(?(in_code)|<code>)(?P<code>.*?)'
         r'</code></pre>', re.DOTALL)
 
-    def replacer(match: Match[Any]) -> str:
+    def replacer(match: Match[str]) -> str:
+        code = match.group('code')
+        if not code:
+            # Preserve empty blocks without introducing a newline from Pygments.
+            return match.group(0)
+
         try:
             lang = match.group('lang')
             lexer = pygments.lexers.get_lexer_by_name(lang)
         except ValueError:
             lexer = pygments.lexers.TextLexer()
-
-        code = match.group('code')
 
         # Decode html entities in the code. cmark tries to be helpful and
         # translate '"' to '&quot;', but it confuses pygments. Pygments will
