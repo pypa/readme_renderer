@@ -47,3 +47,13 @@ def test_md_fixtures(md_filename, html_filename, variant):
 def test_missing_variant():
     with expect_extra_warning():
         assert render('Hello', variant="InvalidVariant") is None
+
+
+@pytest.mark.parametrize("variant", variants)
+def test_empty_fence_before_another_code_block(variant):
+    source = "~~~python\n~~~\n\nNext paragraph.\n\n~~~text\nsecond line\n~~~\n"
+    assert render(source, variant=variant) == (
+        '<pre><code class="language-python"></code></pre>\n'
+        '<p>Next paragraph.</p>\n'
+        '<pre lang="text">second line\n</pre>\n'
+    )
