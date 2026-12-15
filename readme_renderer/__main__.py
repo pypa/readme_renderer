@@ -40,7 +40,7 @@ def main(cli_args: list[str] | None = None) -> None:
                                  "`long_description`")
     else:
         filename = pathlib.Path(args.input)
-        content_format = content_format or filename.suffix.lstrip(".")
+        content_format = content_format or filename.suffix.lstrip(".").lower()
         with filename.open() as fp:
             source = fp.read()
 
