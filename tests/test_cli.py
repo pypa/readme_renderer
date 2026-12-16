@@ -40,6 +40,16 @@ def test_cli_input_file(input_file, output_file):
         assert kwargs["file"].name == str(output)
 
 
+def test_cli_uppercase_suffix(input_file, tmp_path, capsys):
+    readme = tmp_path / ("README" + input_file.suffix.upper())
+    readme.write_bytes(input_file.read_bytes())
+
+    main([str(readme)])
+
+    expected = input_file.with_suffix(".html").read_text()
+    assert capsys.readouterr().out.strip() == expected.strip()
+
+
 def test_cli_invalid_format():
     with mock.patch("pathlib.Path.open"), \
             pytest.raises(ValueError, match="invalid README format: invalid"):
