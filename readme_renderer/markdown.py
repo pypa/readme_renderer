@@ -124,9 +124,9 @@ def _highlight(html: str) -> str:
     def replacer(match: Match[Any]) -> str:
         try:
             lang = match.group('lang')
-            lexer = pygments.lexers.get_lexer_by_name(lang)
+            lexer = pygments.lexers.get_lexer_by_name(lang, stripnl=False)
         except ValueError:
-            lexer = pygments.lexers.TextLexer()
+            lexer = pygments.lexers.TextLexer(stripnl=False)
 
         code = match.group('code')
 
@@ -137,6 +137,10 @@ def _highlight(html: str) -> str:
         code = unescape(code)
 
         highlighted = pygments.highlight(code, lexer, formatter)
+        if highlighted.startswith("\n"):
+            # HTML parsers discard a newline immediately after <pre>.
+            # Use the same guard as Pygments' non-nowrap formatter.
+            highlighted = "<span></span>" + highlighted
 
         return f'<pre lang="{lang}">{highlighted}</pre>'
 

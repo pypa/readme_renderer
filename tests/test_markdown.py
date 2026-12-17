@@ -44,6 +44,14 @@ def test_md_fixtures(md_filename, html_filename, variant):
     assert render(md_markup, variant=variant) == expected
 
 
+@pytest.mark.parametrize("variant", variants)
+@pytest.mark.parametrize("language", ["text", "unknown-language"])
+def test_highlight_preserves_blank_lines(variant, language):
+    raw = f"~~~{language}\n\nfirst\n\nlast\n\n~~~\n"
+    expected = f'<pre lang="{language}"><span></span>\nfirst\n\nlast\n\n</pre>\n'
+    assert render(raw, variant=variant) == expected
+
+
 def test_missing_variant():
     with expect_extra_warning():
         assert render('Hello', variant="InvalidVariant") is None
