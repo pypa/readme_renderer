@@ -5,6 +5,12 @@ import pytest
 from readme_renderer.txt import render
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_line_endings(newline):
+    raw = newline.join(["one & two", "", "<three>", ""])
+    assert render(raw) == "one &amp; two<br><br>&lt;three&gt;<br>"
+
+
 @pytest.mark.parametrize(
     ("txt_filename", "html_filename"),
     [
