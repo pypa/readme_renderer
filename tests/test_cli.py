@@ -1,4 +1,6 @@
+import io
 import pathlib
+import sys
 import tempfile
 from unittest import mock
 
@@ -70,3 +72,37 @@ def test_cli_package(package, contains):
         print_.assert_called_once()
         (result,), _ = print_.call_args
     assert contains in result
+
+
+def test_cli_stdin_matches_file(input_file, capsys, monkeypatch):
+    """Piping a README renders the same document as reading it from a path."""
+    main([str(input_file)])
+    expected = capsys.readouterr()
+    monkeypatch.setattr(sys, "stdin", io.StringIO(input_file.read_text()))
+    main(["--format", input_file.suffix[1:], "-"])
+    assert capsys.readouterr() == expected
+
+
+@pytest.mark.parametrize("opts, error", [
+    ([], "--format is required"),
+    (["--package", "--format", "txt"], "--package cannot read"),
+])
+def test_cli_stdin_usage_errors(opts, error, capsys, monkeypatch):
+    # Reject ambiguous invocations without blocking for input.
+    stream = mock.Mock(spec=io.StringIO)
+    monkeypatch.setattr(sys, "stdin", stream)
+    with pytest.raises(SystemExit) as exc:
+        main([*opts, "-"])
+    assert exc.value.code == 2
+    assert error in capsys.readouterr().err
+    stream.read.assert_not_called()
+
+
+def test_cli_stdin_render_failure_preserves_output(tmp_path, monkeypatch):
+    destination = tmp_path / "preview.html"
+    destination.write_text("previous preview")
+    monkeypatch.setattr(sys, "stdin", io.StringIO(".. no-such-directive:: text"))
+    with pytest.raises(SystemExit) as exc:
+        main(["-f", "rst", "-o", str(destination), "-"])
+    assert exc.value.code == 1
+    assert destination.read_text() == "previous preview"

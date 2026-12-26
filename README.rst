@@ -21,6 +21,19 @@ Check Description Locally
 To locally check whether your long descriptions will render on PyPI, first
 build your distributions, and then use the |twine check|_ command.
 
+To preview just the rendered HTML without building a distribution, pass a
+README file to the renderer or pipe its contents to standard input. For
+example, preview a README from a Git revision without checking it out:
+
+.. code-block:: console
+
+    $ git show HEAD:README.rst | python -m readme_renderer --format rst - -o preview.html
+
+Use ``-`` for standard input and choose ``--format rst``, ``--format txt``,
+or ``--format md`` (requires ``readme_renderer[md]``). Without ``-o``, the
+HTML goes to standard output. Use ``./-`` to read a file literally named
+``-``.
+
 
 Code of Conduct
 ---------------
@@ -39,4 +52,4 @@ Contributions are welcome. See `CONTRIBUTING.md`_ for setup and testing.
 .. _PSF Code of Conduct: https://github.com/pypa/.github/blob/main/CODE_OF_CONDUCT.md
 .. _CONTRIBUTING.md: https://github.com/pypa/readme_renderer/blob/main/.github/CONTRIBUTING.md
 
-Copyright © 2014, The Python Packaging Authority.
+Copyright Â© 2014, The Python Packaging Authority.
