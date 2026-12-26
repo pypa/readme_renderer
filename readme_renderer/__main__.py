@@ -16,13 +16,19 @@ def main(cli_args: list[str] | None = None) -> None:
                         action="store_true")
     parser.add_argument("-f", "--format", choices=["md", "rst", "txt"],
                         help="README format (inferred from input file name or package)")
-    parser.add_argument('input', help="Input README file or package name")
+    parser.add_argument('input', help="Input README file, package name, or - for stdin")
     parser.add_argument('-o', '--output', help="Output file (default: stdout)",
                         default='-')
     args = parser.parse_args(cli_args)
 
     content_format = args.format
-    if args.package:
+    if args.input == "-":
+        if args.package:
+            parser.error("--package cannot read from standard input")
+        if not content_format:
+            parser.error("--format is required when reading from standard input")
+        source = sys.stdin.read()
+    elif args.package:
         message = metadata(args.input)
         source = message.get_payload()  # type: ignore[attr-defined] # noqa: E501,RUF100 https://peps.python.org/pep-0566/
 
