@@ -19,5 +19,6 @@ from .clean import clean
 
 
 def render(raw: str, **kwargs: Any) -> str | None:
-    rendered = html_escape(raw).replace("\n", "<br>")
+    normalized = raw.replace("\r\n", "\n").replace("\r", "\n")
+    rendered = html_escape(normalized).replace("\n", "<br>")
     return clean(rendered, tags={"br"})
