@@ -211,6 +211,60 @@ def test_default_role_left_by_another_caller_is_dropped():
     assert render("`x`\n") == "<p><cite>x</cite></p>\n"
 
 
+@pytest.mark.parametrize(
+    "markup",
+    [
+        pytest.param(".. include:: {dir}/secret.xml\n", id="include"),
+        pytest.param(
+            ".. include:: {dir}/secret.xml\n   :literal:\n",
+            id="include-literal",
+        ),
+        pytest.param(
+            ".. csv-table:: t\n   :file: {dir}/secret.xml\n", id="csv-file"
+        ),
+        pytest.param(
+            ".. csv-table:: t\n   :url: file://{dir}/secret.xml\n", id="csv-url"
+        ),
+        pytest.param(
+            ".. raw:: html\n   :file: {dir}/secret.xml\n", id="raw-file"
+        ),
+        pytest.param(
+            ".. raw:: html\n   :url: file://{dir}/secret.xml\n", id="raw-url"
+        ),
+        pytest.param(
+            ".. image:: {dir}/secret.svg\n   :loading: embed\n",
+            id="image-embed",
+        ),
+        pytest.param(
+            ".. image:: {dir}/secret.xml#.svg\n   :loading: embed\n",
+            id="image-embed-fragment",
+        ),
+        pytest.param(
+            ".. figure:: {dir}/secret.svg\n   :loading: embed\n",
+            id="figure-embed",
+        ),
+        pytest.param(
+            "|x|\n\n.. |x| image:: {dir}/secret.svg\n   :loading: embed\n",
+            id="substitution-image-embed",
+        ),
+    ],
+)
+def test_local_files_are_not_read(tmp_path, markup):
+    """
+    No directive may pull a local file into the rendered output.
+
+    Docutils enforces this through ``file_insertion_enabled`` and
+    ``raw_enabled`` in SETTINGS. The embed cases also need docutils 0.23.1
+    or later, which made image embedding honor ``file_insertion_enabled``
+    (CVE-2026-144965).
+    """
+    content = "<svg xmlns='http://www.w3.org/2000/svg'><text>secret</text></svg>"
+    (tmp_path / "secret.xml").write_text(content)
+    (tmp_path / "secret.svg").write_text(content)
+
+    assert render(markup.format(dir=tmp_path)) is None
+
+
 def test_include_does_not_import_a_parser_module(tmp_path, monkeypatch):
     """
     The ``:parser:`` option of ``include`` names a Python module. Docutils
