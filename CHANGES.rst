@@ -13,6 +13,13 @@ Changes
   later documents render in the same process
 * Require ``nh3`` 0.3.7 and higher, which escapes ``<`` and ``>`` in
   attribute values
+* Require ``docutils`` 0.23.2 and higher. Earlier versions let an image with
+  ``:loading: embed`` read local files (CVE-2026-144965), let image alt text
+  (CVE-2026-144966) and video URIs inject HTML, and let ``include`` with
+  ``:parser:`` import a Python module named by the document
+* reStructuredText that uses ``:loading: embed`` on an image now fails to
+  render even when the image file exists locally. Remote URLs and missing
+  files already failed
 
 46.0 (2026-08-28)
 -----------------

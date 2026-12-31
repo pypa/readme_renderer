@@ -10,7 +10,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
   "nh3>=0.3.7",
-  "docutils>=0.21.2",
+  "docutils>=0.23.2",
   "Pygments>=2.5.1",
 ]
 classifiers = [

@@ -1,4 +1,5 @@
 import io
+import sys
 from pathlib import Path
 
 import pytest
@@ -208,3 +209,56 @@ def test_default_role_left_by_another_caller_is_dropped():
         )
 
     assert render("`x`\n") == "<p><cite>x</cite></p>\n"
+
+
+def test_include_does_not_import_a_parser_module(tmp_path, monkeypatch):
+    """
+    The ``:parser:`` option of ``include`` names a Python module. Docutils
+    before 0.23.2 imported it even with ``file_insertion_enabled`` off.
+    """
+    (tmp_path / "included_parser.py").write_text("Parser = None\n")
+    # The include target exists, so docutils would reach the import if file
+    # insertion were enabled.
+    included = tmp_path / "included.rst"
+    included.write_text("included\n")
+    monkeypatch.syspath_prepend(tmp_path)
+
+    markup = f".. include:: {included}\n   :parser: included_parser\n"
+    assert render(markup) is None
+    assert "included_parser" not in sys.modules
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        pytest.param(
+            # A data URI names its own MIME type, so reaching the <object>
+            # branch doesn't depend on the system's mime.types.
+            ".. image:: data:application/x-shockwave-flash,x\n"
+            "   :alt: <img src=x onerror=alert(1)>\n",
+            id="object-alt-text",
+        ),
+        pytest.param(
+            ".. image:: https://example.com/a.mp4\n"
+            "   :alt: <img src=x onerror=alert(1)>\n",
+            id="video-alt-text",
+        ),
+        pytest.param(
+            '.. image:: https://example.com/"><img/src=x/onerror=alert(1)>.mp4\n'
+            "   :alt: video\n",
+            id="video-fallback-uri",
+        ),
+    ],
+)
+def test_image_options_do_not_inject_html(markup):
+    """
+    Image alt text and URIs must not become markup in the rendered output.
+
+    Docutils does the escaping: alt text since 0.23.1 (CVE-2026-144966) and
+    the video fallback link since 0.23.2. ``clean()`` strips scripts and
+    event handlers either way, but it would let an injected ``<img>`` through.
+    """
+    rendered = render(markup)
+
+    assert rendered is not None
+    assert "<img" not in rendered
