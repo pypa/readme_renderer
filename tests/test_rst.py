@@ -2,8 +2,10 @@ import io
 from pathlib import Path
 
 import pytest
+from docutils.core import publish_parts
+from docutils.utils import SystemMessage
 
-from readme_renderer.rst import render
+from readme_renderer.rst import SETTINGS, render
 
 
 @pytest.mark.parametrize(
@@ -173,3 +175,36 @@ def test_docutils_config_files_are_ignored(tmp_path, monkeypatch, via):
 
     assert render(f".. include:: {included}\n") is None
     assert render(".. raw:: html\n\n   <b>raw</b>\n") is None
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        pytest.param(".. role:: code(emphasis)\n\n:code:`a`\n", id="renders"),
+        pytest.param(
+            ".. role:: code(raw)\n   :format: html\n\n:code:`a`\n", id="fails"
+        ),
+    ],
+)
+def test_roles_do_not_leak_between_renders(first):
+    """
+    Docutils keeps roles defined by a document in a module-level registry,
+    so one document could redefine a role for every later render.
+    """
+    render(first)
+
+    assert render(":code:`b`\n") == "<p><code>b</code></p>\n"
+
+
+def test_default_role_left_by_another_caller_is_dropped():
+    """
+    Docutils only resets a document's default role when a parse completes,
+    so another docutils caller in the process can leave one behind.
+    """
+    with pytest.raises(SystemMessage):
+        publish_parts(
+            ".. default-role:: emphasis\n\n.. raw:: html\n\n   x\n",
+            settings_overrides={**SETTINGS, "warning_stream": io.StringIO()},
+        )
+
+    assert render("`x`\n") == "<p><cite>x</cite></p>\n"
