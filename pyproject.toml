@@ -9,7 +9,7 @@ readme = "README.rst"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 dependencies = [
-  "nh3>=0.2.14",
+  "nh3>=0.3.7",
   "docutils>=0.21.2",
   "Pygments>=2.5.1",
 ]
