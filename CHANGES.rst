@@ -20,6 +20,8 @@ Changes
 * reStructuredText that uses ``:loading: embed`` on an image now fails to
   render even when the image file exists locally. Remote URLs and missing
   files already failed
+* Require ``Pygments`` 2.20.0 and higher. The test suite needs 2.19.0, and
+  2.20.0 fixes a regular expression denial of service (CVE-2026-4539)
 
 46.0 (2026-08-28)
 -----------------
