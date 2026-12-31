@@ -6,6 +6,9 @@ Changes
 
 * Fix a crash when reStructuredText fails to render and the warning stream
   can't seek, such as a piped ``stderr``
+* Ignore docutils configuration files (``docutils.conf``, ``~/.docutils``,
+  ``$DOCUTILSCONFIG``) when rendering reStructuredText, so they can't
+  re-enable file inclusion or raw HTML
 
 46.0 (2026-08-28)
 -----------------

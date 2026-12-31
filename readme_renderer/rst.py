@@ -55,6 +55,11 @@ class ReadMeHTMLTranslator(HTMLTranslator):
 
 
 SETTINGS = {
+    # Ignore docutils configuration files (./docutils.conf, ~/.docutils,
+    # /etc/docutils.conf, $DOCUTILSCONFIG). Docutils applies them on top of
+    # these settings, so one could turn file insertion or raw HTML back on.
+    "_disable_config": True,
+
     # Cloaking email addresses provides a small amount of additional
     # privacy protection for email addresses inside of a chunk of ReST.
     "cloak_email_addresses": True,

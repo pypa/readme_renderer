@@ -151,3 +151,25 @@ def test_image_with_scale_and_explicit_dimensions_renders():
     assert rendered is not None
     assert '<img' in rendered
     assert 'https://example.com/badge.png' in rendered
+
+
+@pytest.mark.parametrize("via", ["cwd", "env"])
+def test_docutils_config_files_are_ignored(tmp_path, monkeypatch, via):
+    """
+    A docutils.conf in the working directory, or one named by
+    DOCUTILSCONFIG, must not re-enable what SETTINGS turns off.
+    """
+    conf = tmp_path / "docutils.conf"
+    conf.write_text(
+        "[general]\nraw-enabled: yes\nfile-insertion-enabled: yes\n"
+    )
+    included = tmp_path / "included.txt"
+    included.write_text("included")
+    if via == "cwd":
+        monkeypatch.delenv("DOCUTILSCONFIG", raising=False)
+        monkeypatch.chdir(tmp_path)
+    else:
+        monkeypatch.setenv("DOCUTILSCONFIG", str(conf))
+
+    assert render(f".. include:: {included}\n") is None
+    assert render(".. raw:: html\n\n   <b>raw</b>\n") is None
