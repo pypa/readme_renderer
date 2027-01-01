@@ -17,6 +17,7 @@ from typing import IO, Any
 
 from docutils.core import publish_parts
 from docutils.nodes import Element
+from docutils.parsers.rst import roles
 from docutils.utils import SystemMessage
 from docutils.writers.html5_polyglot import HTMLTranslator, Writer
 
@@ -55,6 +56,11 @@ class ReadMeHTMLTranslator(HTMLTranslator):
 
 
 SETTINGS = {
+    # Ignore docutils configuration files (./docutils.conf, ~/.docutils,
+    # /etc/docutils.conf, $DOCUTILSCONFIG). Docutils applies them on top of
+    # these settings, so one could turn file insertion or raw HTML back on.
+    "_disable_config": True,
+
     # Cloaking email addresses provides a small amount of additional
     # privacy protection for email addresses inside of a chunk of ReST.
     "cloak_email_addresses": True,
@@ -133,11 +139,22 @@ def render(
     writer = Writer()
     writer.translator_class = ReadMeHTMLTranslator
 
+    # Docutils keeps roles defined by a document in a module-level dict.
+    # Restore it afterwards so they don't apply to the next document. Like
+    # docutils itself, this is not thread-safe.
+    registry: dict[str, Any] = roles._roles  # type: ignore[attr-defined]
+    # "" holds a document's default role, which docutils only resets when a
+    # parse completes. Discard one left by a halted parse.
+    registry.pop("", None)
+    local_roles = registry.copy()
     try:
         parts = publish_parts(raw, writer=writer, settings_overrides=settings)
     except SystemMessage:
         # Docutils wrote its message to the stream before raising.
         return None
+    finally:
+        registry.clear()
+        registry.update(local_roles)
 
     rendered = parts.get("docinfo", "") + parts.get("fragment", "")
     if rendered:
