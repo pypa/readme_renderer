@@ -1,6 +1,12 @@
 Changes
 =======
 
+47.0 (Unreleased)
+-----------------
+
+* Fix a crash when reStructuredText fails to render and the warning stream
+  can't seek, such as a piped ``stderr``
+
 46.0 (2026-08-28)
 -----------------
 

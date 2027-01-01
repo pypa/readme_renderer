@@ -85,6 +85,28 @@ Header
     assert "No content rendered from RST source." not in warnings.getvalue()
 
 
+@pytest.mark.parametrize(
+    "markup",
+    [
+        pytest.param("", id="empty"),
+        pytest.param(".. raw:: html\n\n   x\n", id="docutils-warning"),
+    ],
+)
+def test_failed_render_with_unseekable_stream(markup):
+    """
+    The CLI passes ``sys.stderr`` as the stream, and a piped ``sys.stderr``
+    can't ``tell()``.
+    """
+    class Unseekable(io.StringIO):
+        def tell(self):
+            raise io.UnsupportedOperation
+
+    warnings = Unseekable()
+    assert render(markup, stream=warnings) is None
+
+    assert warnings.getvalue()
+
+
 def test_own_readme():
     """Render the project's README.rst from root."""
     readme = Path(__file__).parent.parent / "README.rst"

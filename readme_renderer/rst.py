@@ -13,7 +13,7 @@
 # limitations under the License.
 
 import io
-from typing import IO, Any, ClassVar
+from typing import IO, Any
 
 from docutils.core import publish_parts
 from docutils.nodes import Element
@@ -24,9 +24,6 @@ from .clean import clean
 
 
 class ReadMeHTMLTranslator(HTMLTranslator):
-
-    # Overrides base class not to output `<object>` tag for SVG images.
-    object_image_types: ClassVar[dict[str, str]] = {}
 
     def emptytag(
         self,
@@ -139,14 +136,13 @@ def render(
     try:
         parts = publish_parts(raw, writer=writer, settings_overrides=settings)
     except SystemMessage:
-        rendered = None
-    else:
-        rendered = parts.get("docinfo", "") + parts.get("fragment", "")
+        # Docutils wrote its message to the stream before raising.
+        return None
 
+    rendered = parts.get("docinfo", "") + parts.get("fragment", "")
     if rendered:
         return clean(rendered)
-    else:
-        # If the warnings stream is empty, docutils had none, so add ours.
-        if not stream.tell():
-            stream.write("No content rendered from RST source.")
-        return None
+
+    # Docutils had no warnings, so add ours.
+    stream.write("No content rendered from RST source.")
+    return None
