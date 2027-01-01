@@ -11,6 +11,18 @@ Changes
   re-enable file inclusion or raw HTML
 * Stop roles defined in one reStructuredText document from changing how
   later documents render in the same process
+* Require ``nh3`` 0.3.7 and higher, which escapes ``<`` and ``>`` in
+  attribute values
+* Require ``docutils`` 0.23.2 and higher. Earlier versions let an image with
+  ``:loading: embed`` read local files (CVE-2026-144965), let image alt text
+  (CVE-2026-144966) and video URIs inject HTML, and let ``include`` with
+  ``:parser:`` import a Python module named by the document
+* reStructuredText that uses ``:loading: embed`` on an image now fails to
+  render even when the image file exists locally. Remote URLs and missing
+  files already failed
+* Require ``Pygments`` 2.20.0 and higher. The test suite needs 2.19.0, and
+  2.20.0 fixes a regular expression denial of service (CVE-2026-4539)
+* Test the lowest allowed dependency versions on Python 3.10
 
 46.0 (2026-08-28)
 -----------------

@@ -1,4 +1,5 @@
 import io
+import sys
 from pathlib import Path
 
 import pytest
@@ -208,3 +209,110 @@ def test_default_role_left_by_another_caller_is_dropped():
         )
 
     assert render("`x`\n") == "<p><cite>x</cite></p>\n"
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        pytest.param(".. include:: {dir}/secret.xml\n", id="include"),
+        pytest.param(
+            ".. include:: {dir}/secret.xml\n   :literal:\n",
+            id="include-literal",
+        ),
+        pytest.param(
+            ".. csv-table:: t\n   :file: {dir}/secret.xml\n", id="csv-file"
+        ),
+        pytest.param(
+            ".. csv-table:: t\n   :url: file://{dir}/secret.xml\n", id="csv-url"
+        ),
+        pytest.param(
+            ".. raw:: html\n   :file: {dir}/secret.xml\n", id="raw-file"
+        ),
+        pytest.param(
+            ".. raw:: html\n   :url: file://{dir}/secret.xml\n", id="raw-url"
+        ),
+        pytest.param(
+            ".. image:: {dir}/secret.svg\n   :loading: embed\n",
+            id="image-embed",
+        ),
+        pytest.param(
+            ".. image:: {dir}/secret.xml#.svg\n   :loading: embed\n",
+            id="image-embed-fragment",
+        ),
+        pytest.param(
+            ".. figure:: {dir}/secret.svg\n   :loading: embed\n",
+            id="figure-embed",
+        ),
+        pytest.param(
+            "|x|\n\n.. |x| image:: {dir}/secret.svg\n   :loading: embed\n",
+            id="substitution-image-embed",
+        ),
+    ],
+)
+def test_local_files_are_not_read(tmp_path, markup):
+    """
+    No directive may pull a local file into the rendered output.
+
+    Docutils enforces this through ``file_insertion_enabled`` and
+    ``raw_enabled`` in SETTINGS. The embed cases also need docutils 0.23.1
+    or later, which made image embedding honor ``file_insertion_enabled``
+    (CVE-2026-144965).
+    """
+    content = "<svg xmlns='http://www.w3.org/2000/svg'><text>secret</text></svg>"
+    (tmp_path / "secret.xml").write_text(content)
+    (tmp_path / "secret.svg").write_text(content)
+
+    assert render(markup.format(dir=tmp_path)) is None
+
+
+def test_include_does_not_import_a_parser_module(tmp_path, monkeypatch):
+    """
+    The ``:parser:`` option of ``include`` names a Python module. Docutils
+    before 0.23.2 imported it even with ``file_insertion_enabled`` off.
+    """
+    (tmp_path / "included_parser.py").write_text("Parser = None\n")
+    # The include target exists, so docutils would reach the import if file
+    # insertion were enabled.
+    included = tmp_path / "included.rst"
+    included.write_text("included\n")
+    monkeypatch.syspath_prepend(tmp_path)
+
+    markup = f".. include:: {included}\n   :parser: included_parser\n"
+    assert render(markup) is None
+    assert "included_parser" not in sys.modules
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        pytest.param(
+            # A data URI names its own MIME type, so reaching the <object>
+            # branch doesn't depend on the system's mime.types.
+            ".. image:: data:application/x-shockwave-flash,x\n"
+            "   :alt: <img src=x onerror=alert(1)>\n",
+            id="object-alt-text",
+        ),
+        pytest.param(
+            ".. image:: https://example.com/a.mp4\n"
+            "   :alt: <img src=x onerror=alert(1)>\n",
+            id="video-alt-text",
+        ),
+        pytest.param(
+            '.. image:: https://example.com/"><img/src=x/onerror=alert(1)>.mp4\n'
+            "   :alt: video\n",
+            id="video-fallback-uri",
+        ),
+    ],
+)
+def test_image_options_do_not_inject_html(markup):
+    """
+    Image alt text and URIs must not become markup in the rendered output.
+
+    Docutils does the escaping: alt text since 0.23.1 (CVE-2026-144966) and
+    the video fallback link since 0.23.2. ``clean()`` strips scripts and
+    event handlers either way, but it would let an injected ``<img>`` through.
+    """
+    rendered = render(markup)
+
+    assert rendered is not None
+    assert "<img" not in rendered
